@@ -737,13 +737,15 @@ export class SvnPanelView extends ItemView {
 
   private createMiniIcon(container: HTMLElement, icon: string, title: string, onClick: () => void): void {
     const button = container.createEl("button", { cls: "svn-mini-btn", attr: { title } });
-    // 使用文本代替图标，确保显示正常
+    // 使用文本代替图标，确保显示正常（见 styles.css 中 .svn-mini-btn 的 padding 说明）
     if (icon === "plus") {
       button.setText("+");
     } else if (icon === "minus") {
       button.setText("-");
     } else if (icon === "refresh-ccw") {
       button.setText("↺");
+    } else if (icon === "file-text") {
+      button.setText("↗");
     } else {
       setIcon(button, icon);
     }

@@ -227,6 +227,8 @@
 .svn-mini-btn {
   width: 24px;
   height: 24px;
+  /* Obsidian 全局 button 默认 padding 为 4px 12px，会把 24px 宽的内容盒压成 0（svg 被压成 0 宽、文字溢出按钮框），这里显式清零 */
+  padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
