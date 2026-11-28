@@ -7,6 +7,7 @@ export type {
   DiffLine,
   SvnDiff,
   UpdateEntry,
+  UpdateEntryStatus,
   UpdateResult
 } from "@caesarloo/simple-svn-client";
 

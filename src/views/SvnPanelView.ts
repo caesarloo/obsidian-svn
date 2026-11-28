@@ -1,7 +1,7 @@
 import { ItemView, Modal, Notice, TFile, TFolder, WorkspaceLeaf, setIcon } from "obsidian";
 import { generateSummaryWithFallback } from "@caesarloo/simple-svn-client";
 import { t, type Lang } from "../i18n";
-import type { GroupedStatus, ObsidianSvnPlugin, SvnStatusEntry, SvnStatusKind, UpdateResult } from "../types";
+import type { GroupedStatus, ObsidianSvnPlugin, SvnStatusEntry, SvnStatusKind, UpdateEntryStatus, UpdateResult } from "../types";
 
 /**
  * 收集目录分组下所有「未跟踪」条目的路径。
@@ -628,7 +628,7 @@ export class SvnPanelView extends ItemView {
     path: string,
     keepUpdatePanel = false,
     compareWithPrevious = false,
-    updateStatus?: SvnStatusKind | "unchanged"
+    updateStatus?: SvnStatusKind | UpdateEntryStatus
   ): Promise<void> {
     if (updateStatus === "deleted") {
       new Notice(t("panel.cannotOpenDiff", this.lang));
