@@ -67,6 +67,9 @@ const zh: Record<string, string> = {
   "panel.fileDeleted": "已执行 delete：{path}",
   "panel.fileReverted": "已执行 revert：{path}",
   "panel.cannotOpenDiff": "无法打开差异视图",
+  "panel.openFile": "在 Obsidian 中打开",
+  "panel.fileNotFound": "文件不存在（可能已被删除）：{path}",
+  "panel.cannotOpenFolder": "这是一个文件夹，无法在编辑器中打开：{path}",
   "panel.commitAfterConflictTmp": "提交后检测到冲突，请先处理冲突。",
 
   // Status labels
@@ -200,6 +203,9 @@ const en: Record<string, string> = {
   "panel.fileDeleted": "Deleted: {path}",
   "panel.fileReverted": "Reverted: {path}",
   "panel.cannotOpenDiff": "Cannot open diff view",
+  "panel.openFile": "Open in Obsidian",
+  "panel.fileNotFound": "File not found (it may have been deleted): {path}",
+  "panel.cannotOpenFolder": "This is a folder and cannot be opened in the editor: {path}",
 
   "status.added": "Added",
   "status.modified": "Modified",

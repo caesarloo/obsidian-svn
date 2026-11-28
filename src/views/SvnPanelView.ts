@@ -1,4 +1,4 @@
-import { ItemView, Modal, Notice, TFile, WorkspaceLeaf, setIcon } from "obsidian";
+import { ItemView, Modal, Notice, TFile, TFolder, WorkspaceLeaf, setIcon } from "obsidian";
 import { generateSummaryWithFallback } from "@caesarloo/simple-svn-client";
 import { t, type Lang } from "../i18n";
 import type { GroupedStatus, ObsidianSvnPlugin, SvnStatusEntry, SvnStatusKind, UpdateResult } from "../types";
@@ -26,6 +26,20 @@ export function collectUntrackedPaths(entries: SvnStatusEntry[]): string[] {
     const depthB = b.split("/").length;
     return depthA === depthB ? a.localeCompare(b) : depthA - depthB;
   });
+}
+
+/**
+ * 把 svn 输出里的条目路径转换成 vault 内的相对路径。
+ *
+ * `svn status` 输出的是工作副本相对路径，`svn update` 在部分情形下会带
+ * `./` 前缀或反斜杠分隔符；vault 的 `getAbstractFileByPath` 只认
+ * 「无前导斜杠、正斜杠分隔」的形态，故统一在这里归一。
+ */
+export function normalizeVaultPath(path: string): string {
+  return path
+    .replace(/\\/g, "/")
+    .replace(/^(\.\/)+/, "")
+    .replace(/^\/+/, "");
 }
 
 export interface UntrackedRemovalResult {
@@ -415,6 +429,7 @@ export class SvnPanelView extends ItemView {
     }
 
     const actions = row.createDiv({ cls: "svn-tree-actions" });
+    this.createMiniIcon(actions, "file-text", t("panel.openFile", this.lang), () => void this.openFileInEditor(entry.path));
     const isStaged = this.staged.has(entry.path);
     this.createMiniIcon(actions, isStaged ? "minus" : "plus", isStaged ? t("panel.unstage", this.lang) : t("panel.stage", this.lang), () => {
       this.toggleStage(entry.path, !isStaged);
@@ -657,17 +672,25 @@ export class SvnPanelView extends ItemView {
   }
 
   private async openFileInEditor(path: string): Promise<void> {
-    const normalizedPath = path.replace(/^\//, "");
+    const normalizedPath = normalizeVaultPath(path);
     const file = this.app.vault.getAbstractFileByPath(normalizedPath);
+
     if (file instanceof TFile) {
       const leaf = this.app.workspace.getLeaf("tab");
       if (leaf) {
         await leaf.openFile(file);
         await this.app.workspace.revealLeaf(leaf);
       }
-    } else {
-      new Notice(path);
+      return;
     }
+
+    if (file instanceof TFolder) {
+      new Notice(t("panel.cannotOpenFolder", this.lang, { path: normalizedPath }));
+      return;
+    }
+
+    // 常见于 deleted / missing 条目：svn 有记录但磁盘上已没有这个文件。
+    new Notice(t("panel.fileNotFound", this.lang, { path: normalizedPath }));
   }
 
   private renderUpdateFeedback(): void {
@@ -695,7 +718,10 @@ export class SvnPanelView extends ItemView {
       } else {
         fileLabel.addEventListener("click", () => void this.showFileDiff(entry.path, true, true, entry.status));
       }
-      entryEl.createSpan({ cls: `svn-tag svn-tag-${entry.status}`, text: getStatusLabel(entry.status as SvnStatusKind, this.lang) || entry.status });
+
+      const actions = entryEl.createDiv({ cls: "svn-tree-actions" });
+      actions.createSpan({ cls: `svn-tag svn-tag-${entry.status}`, text: getStatusLabel(entry.status as SvnStatusKind, this.lang) || entry.status });
+      this.createMiniIcon(actions, "file-text", t("panel.openFile", this.lang), () => void this.openFileInEditor(entry.path));
     });
 
     if (!this.updateResult.entries.length) {

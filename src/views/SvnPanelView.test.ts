@@ -6,7 +6,7 @@
  * 本文件覆盖为此抽出的两个纯函数：collectUntrackedPaths / removeUntrackedEntries。
  */
 import type { SvnStatusEntry, SvnStatusKind } from "@caesarloo/simple-svn-client";
-import { collectUntrackedPaths, removeUntrackedEntries } from "./SvnPanelView";
+import { collectUntrackedPaths, normalizeVaultPath, removeUntrackedEntries } from "./SvnPanelView";
 
 jest.mock("obsidian", () => ({
   ItemView: class {
@@ -18,6 +18,7 @@ jest.mock("obsidian", () => ({
   Modal: class {},
   Notice: class {},
   TFile: class {},
+  TFolder: class {},
   WorkspaceLeaf: class {},
   setIcon: jest.fn()
 }));
@@ -35,6 +36,24 @@ function entry(path: string, status: SvnStatusKind): SvnStatusEntry {
     status
   };
 }
+
+describe("normalizeVaultPath", () => {
+  it("去掉 svn 输出可能带的前导 ./ 与斜杠", () => {
+    expect(normalizeVaultPath("./notes/a.md")).toBe("notes/a.md");
+    expect(normalizeVaultPath(".//notes/a.md")).toBe("notes/a.md");
+    expect(normalizeVaultPath("/notes/a.md")).toBe("notes/a.md");
+    expect(normalizeVaultPath("notes/a.md")).toBe("notes/a.md");
+  });
+
+  it("把反斜杠统一成正斜杠", () => {
+    expect(normalizeVaultPath("notes\\sub\\a.md")).toBe("notes/sub/a.md");
+    expect(normalizeVaultPath(".\\notes\\a.md")).toBe("notes/a.md");
+  });
+
+  it("保留中文与空格路径", () => {
+    expect(normalizeVaultPath("./知识库/待办 事项.md")).toBe("知识库/待办 事项.md");
+  });
+});
 
 describe("collectUntrackedPaths", () => {
   it("只收集未跟踪条目，忽略已跟踪的各种状态", () => {
