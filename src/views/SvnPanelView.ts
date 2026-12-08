@@ -42,6 +42,49 @@ export function normalizeVaultPath(path: string): string {
     .replace(/^\/+/, "");
 }
 
+/**
+ * svn 的内容探测（`svn add`/`import` 自带）会把含较多 `0x80–0x9F` 字节的文本判成 binary，
+ * 并写入这两个属性；留着会让该文件在版本库里按二进制处理——`svn diff` 看不到差异、冲突也合不了。
+ */
+const BINARY_PROPERTIES = ["svn:mime-type", "svn:executable"];
+
+/**
+ * 只对文本类扩展名清理二进制属性。
+ *
+ * 图片、压缩包这类真二进制文件**需要**保留 svn 写入的 mime-type（`image/png` 等），
+ * 一律 propdel 会把它们变成「按文本处理」，反而制造新问题。
+ */
+const TEXT_EXTENSIONS = new Set([
+  "md",
+  "markdown",
+  "txt",
+  "json",
+  "yaml",
+  "yml",
+  "csv",
+  "xml",
+  "html",
+  "htm",
+  "js",
+  "mjs",
+  "cjs",
+  "ts",
+  "tsx",
+  "css",
+  "scss",
+  "sh",
+  "ps1",
+  "py",
+  "ini",
+  "toml",
+  "log"
+]);
+
+function isTextPath(path: string): boolean {
+  const match = /\.([A-Za-z0-9]+)$/.exec(path);
+  return match ? TEXT_EXTENSIONS.has(match[1].toLowerCase()) : false;
+}
+
 export interface UntrackedRemovalResult {
   /** 实际删除成功的条目数（已不存在的条目不计入） */
   deletedCount: number;
@@ -247,7 +290,7 @@ export class SvnPanelView extends ItemView {
       const untracked = stagedPaths.filter((path) => map.get(path)?.status === "untracked");
       if (untracked.length) {
         this.plugin.debugLog("[Vault SVN] 提交前自动 add", { untracked });
-        await client.add(untracked);
+        await this.addUntracked(untracked);
       }
 
       const missing = stagedPaths.filter((path) => map.get(path)?.status === "missing");
@@ -277,9 +320,41 @@ export class SvnPanelView extends ItemView {
         stagedCount: stagedPaths.length,
         stagedPaths
       });
+      // 调试日志默认关闭时也要能事后排查：完整错误无条件进控制台（Ctrl+Shift+I 可见）
+      console.error("[Vault SVN] 提交失败", error);
       new Notice(t("panel.commitFailed", this.lang, { msg: (error as Error).message }));
     } finally {
       this.hideLoading();
+    }
+  }
+
+  /**
+   * 把未纳入版本控制的条目加入版本控制（2026-12-08 起，依赖 simple-svn-client 0.3.0）。
+   *
+   * 直接 `svn add` 在 Windows 上会撞两道互相独立的坎（成因见 llm-wiki 的
+   * `Obsidian插件/concepts/vault-svn提交新文件失败`）：
+   * ① 原生 svn 客户端按本地代码页解析命令行参数，含中文的**路径参数**会被破坏（W155010）；
+   * ② 本机 auto-props 的 `*.md = svn:eol-style=LF` 与 svn 的二进制探测撞车——中文 UTF-8
+   *    文本被判成 binary，`svn:eol-style` 设不上，add 中止。
+   *
+   * 所以先按「目录分组（cwd 进目录、只传文件名）+ 跳过 auto-props」加；若仍失败
+   * （例如文件名本身含非 ASCII），退回普通 add 并补加父目录——不比旧版差。
+   * 成功后清掉内容探测写入的二进制属性，否则这些文本在库里会按二进制存着。
+   */
+  private async addUntracked(paths: string[]): Promise<void> {
+    const client = this.plugin.getSvnClient();
+    try {
+      await client.add(paths, { splitByDirectory: true, noAutoProps: true });
+    } catch (error) {
+      this.plugin.debugLog("[Vault SVN] 分组 add 失败，改用普通 add 重试", {
+        message: (error as Error).message
+      });
+      await client.add(paths, { noAutoProps: true, parents: true });
+    }
+
+    const textPaths = paths.filter(isTextPath);
+    if (textPaths.length) {
+      await client.removeProperties(textPaths, BINARY_PROPERTIES);
     }
   }
 
