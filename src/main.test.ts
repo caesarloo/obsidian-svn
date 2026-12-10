@@ -76,12 +76,12 @@ describe("ObsidianSvnPlugin.getSvnClient", () => {
     });
   });
 
-  it("svnBinaryPath 未配置时透传默认值 svn，enableDebugLog 跟随设置", () => {
-    const plugin = createPlugin({ svnBinaryPath: "svn", enableDebugLog: false });
+  it("svnBinaryPath 为空时透传空值（由依赖库走 TortoiseSVN 默认路径），enableDebugLog 跟随设置", () => {
+    const plugin = createPlugin({ svnBinaryPath: "", enableDebugLog: false });
     plugin.getSvnClient();
 
     expect(SvnClientMock).toHaveBeenCalledWith("C:/my-vault", {
-      svnBinaryPath: "svn",
+      svnBinaryPath: "",
       enableDebugLog: false,
       timeoutMs: 0
     });
@@ -116,6 +116,8 @@ describe("ObsidianSvnPlugin.loadSettings / saveSettings", () => {
     expect(plugin.settings.workingCopyPath).toBe(
       "C:/Users/CaeserLoo/OneDrive - qizhenstudio/svn/支付大模型项目"
     );
+    // 旧默认值裸名 "svn" 归一为空，交给依赖库走 TortoiseSVN 默认路径
+    expect(plugin.settings.svnBinaryPath).toBe("");
   });
 
   it("data.json 无 workingCopyPath 时回落到当前 vault 根目录", async () => {

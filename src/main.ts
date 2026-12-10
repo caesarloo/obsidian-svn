@@ -18,7 +18,7 @@ const ICON_VAULT_SVN = "vault-svn";
 const ICON_VAULT_SVN_SVG = '<path d="M15 59C15 49.1 23.1 41 33 41C36.5 41 39.8 42 42.6 43.7C46.4 36.7 53.8 32 62.2 32C74.3 32 84.1 41.8 84.1 53.9C92.4 54.2 99 61 99 69.3C99 77.8 92.1 84.7 83.6 84.7H33.8C23.4 84.7 15 76.3 15 65.9V59Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path>';
 
 const DEFAULT_SETTINGS: ObsidianSvnSettings = {
-  svnBinaryPath: "svn",
+  svnBinaryPath: "",
   workingCopyPath: "",
   enableDebugLog: false,
   debugLogMigratedToDefaultOff: false,
@@ -105,9 +105,15 @@ export default class ObsidianSvnPlugin extends Plugin {
     const hasMigrationFlag = loaded?.debugLogMigratedToDefaultOff === true;
     const enableDebugLog = hasMigrationFlag ? loaded?.enableDebugLog === true : false;
 
+    const storedSvnPath = typeof loaded?.svnBinaryPath === "string" ? loaded.svnBinaryPath.trim() : "";
+    // 旧版默认值是裸名 "svn"（走 PATH）；v1.3.7 起空值表示「Windows 用 TortoiseSVN 默认路径」，
+    // 故把旧默认值一并归一为空。用户显式填写的绝对路径保持不变。
+    const svnBinaryPath = storedSvnPath.toLowerCase() === "svn" ? "" : storedSvnPath;
+
     this.settings = {
       ...DEFAULT_SETTINGS,
       ...loaded,
+      svnBinaryPath,
       // workingCopyPath 是机器相关的绝对路径，不能从 data.json 恢复：
       // vault 会被用户移动位置、或经云盘在多台设备间同步，data.json 里的旧路径
       // 会让 svn 在已不存在/非工作副本的目录里执行，界面却已没有修改入口。

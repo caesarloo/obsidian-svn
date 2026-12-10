@@ -10,7 +10,7 @@
 
 > ⚠️ **Permissions**: This plugin invokes the system `svn` CLI via Node.js `child_process.execFile` and accesses SVN working copies on the local filesystem via `fs`. It only operates on paths you configure in settings. These permissions are required for SVN version control functionality and cannot be replaced by the Obsidian vault API.
 
-**Current stable version**: `1.3.6`
+**Current stable version**: `1.3.7`
 
 **Latest release**: https://github.com/caesarloo/obsidian-svn/releases/tag/1.3.1
 
@@ -27,7 +27,7 @@
 ### Prerequisites
 
 - **Desktop Obsidian 1.13.0 or later** (not available on mobile). The settings tab uses Obsidian's declarative settings API, which requires 1.13.0+.
-- **SVN CLI** must be installed and available on your system. Verify with `svn --version` in your terminal.
+- **SVN CLI** must be installed. On Windows the plugin uses **only** TortoiseSVN's bundled `svn.exe` (select "command line client tools" during installation; if it is installed elsewhere, set its absolute path in settings). Verify with `svn --version` in your terminal.
 - You need a local SVN working copy path.
 
 ### Usage
@@ -113,7 +113,7 @@ Vault SVN 是一个 Obsidian **桌面端**插件，用于在库内管理 SVN 工
 
 > ⚠️ **权限说明**：本插件通过 Node.js `child_process.execFile` 调用系统已安装的 `svn` CLI 命令，并使用 `fs` 模块直接访问文件系统上的 SVN 工作副本。插件仅在用户配置的工作副本路径下执行 SVN 操作，不会主动访问其他目录。这些权限是 SVN 版本管理功能所必需的，无法通过 Obsidian vault API 替代。
 
-当前稳定版本：`1.3.6`
+当前稳定版本：`1.3.7`
 
 最新发布页：https://github.com/caesarloo/obsidian-svn/releases/tag/1.3.1
 
@@ -132,7 +132,7 @@ Vault SVN 是一个 Obsidian **桌面端**插件，用于在库内管理 SVN 工
 ### 2. 前置条件
 
 - 仅支持桌面端 Obsidian **1.13.0 或更高版本**（设置页使用声明式设置 API，需 1.13.0+）。
-- 系统中必须已安装可执行的 `svn` 命令行工具。
+- 系统中必须已安装 `svn` 命令行工具。Windows 上本插件**只**使用 TortoiseSVN 自带的 `svn.exe`（安装时勾选 "command line client tools"；装在别处时在设置里填写绝对路径）。
 - 你需要有可访问的 SVN 工作副本本地路径。
 
 ### 3. 打开插件面板

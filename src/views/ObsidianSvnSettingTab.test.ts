@@ -135,11 +135,11 @@ describe("ObsidianSvnSettingTab.getControlValue / setControlValue", () => {
     expect(tab.getControlValue("diffTheme")).toBe("light");
   });
 
-  it("设置 svnBinaryPath 时去除首尾空格，空值回落为 svn", async () => {
+  it("设置 svnBinaryPath 时去除首尾空格，空值保持为空（不回落为 svn）", async () => {
     const { tab, settings, saveSettings } = createTab();
 
     await tab.setControlValue("svnBinaryPath", "  ");
-    expect(settings.svnBinaryPath).toBe("svn");
+    expect(settings.svnBinaryPath).toBe("");
 
     await tab.setControlValue("svnBinaryPath", "  C:/tools/svn.exe  ");
     expect(settings.svnBinaryPath).toBe("C:/tools/svn.exe");

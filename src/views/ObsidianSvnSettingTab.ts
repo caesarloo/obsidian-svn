@@ -43,7 +43,7 @@ export class ObsidianSvnSettingTab extends PluginSettingTab {
               type: "text",
               key: "svnBinaryPath",
               placeholder: t("settings.svnBinaryPath.placeholder", lang),
-              defaultValue: "svn",
+              defaultValue: "",
               validate: (value: string) =>
                 /tortoiseproc\.exe$/i.test(value.replace(/\\\\/g, "/"))
                   ? t("settings.svnBinaryPath.warning", lang)
@@ -120,7 +120,7 @@ export class ObsidianSvnSettingTab extends PluginSettingTab {
     const settings = this.plugin.settings as unknown as Record<string, unknown>;
 
     if (key === "svnBinaryPath") {
-      const normalized = (typeof value === "string" ? value : "").trim() || "svn";
+      const normalized = (typeof value === "string" ? value : "").trim();
       // validate 已拦截的情况不会走到这里；此处只做防御，避免写入非 svn 命令行程序
       if (/tortoiseproc\.exe$/i.test(normalized.replace(/\\\\/g, "/"))) {
         return;
